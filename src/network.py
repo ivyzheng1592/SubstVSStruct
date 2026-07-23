@@ -1,4 +1,4 @@
-"""Audio T1 sequence-to-sequence model."""
+"""Audio sequence-to-sequence model inspired by Google Translatotron."""
 import random
 import torch
 import torch.nn as nn

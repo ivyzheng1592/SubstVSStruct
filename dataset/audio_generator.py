@@ -16,6 +16,7 @@ def collect_words(stimuli_file):
         for syllables in stimuli[syllable_column].dropna().astype(str):
             words[syllables.replace(".", "")] = "'" + syllables
 
+    print(f"Found {len(words)} unique forms in {stimuli_file.name}")
     return sorted(words.items())
 
 
@@ -47,27 +48,24 @@ def convert_mp3_to_wav(mp3_file, wav_file):
     audio.export(wav_file, format="wav")
 
 
-def generate_audio(stimuli_file, output_dir, convert_to_wav):
-    """Generate audio files for every unique stimulus form."""
-    output_dir.mkdir(parents=True, exist_ok=True)
-    words = collect_words(stimuli_file)
-    print(f"Found {len(words)} unique forms in {stimuli_file.name}")
+def generate_audio(words, audio_dir):
+    """Generate MP3 files with Amazon Polly."""
+    audio_dir.mkdir(parents=True, exist_ok=True)
 
-    print(" - Generating MP3 files with Amazon Polly:")
     for string, syllables in words:
-        mp3_file = output_dir / f"{string}.mp3"
-        if mp3_file.exists():
-            print(f"Skipping existing MP3: {mp3_file.name}")
+        mp3_file = audio_dir / f"{string}.mp3"
+        wav_file = audio_dir / f"{string}.wav"
+        if mp3_file.exists() or wav_file.exists():
+            print(f"Skipping existing audio: {string}")
             continue
         synthesize_word(syllables, mp3_file)
         print(f"Generated {mp3_file.name}")
 
-    if not convert_to_wav:
-        return
 
-    print(" - Converting MP3 files to WAV:")
-    for mp3_file in sorted(output_dir.glob("*.mp3")):
-        wav_file = output_dir / f"{mp3_file.stem}.wav"
+def convert_audio(audio_dir):
+    """Convert generated MP3 files to WAV."""
+    for mp3_file in sorted(audio_dir.glob("*.mp3")):
+        wav_file = audio_dir / f"{mp3_file.stem}.wav"
         if wav_file.exists():
             print(f"Skipping existing WAV: {wav_file.name}")
             continue
@@ -76,14 +74,24 @@ def generate_audio(stimuli_file, output_dir, convert_to_wav):
 
 
 def main():
-    # Set the directory containing stimuli.csv.
-    input_dir = Path("dataset")
+    # Set the stimulus list used to collect audio forms.
+    stimuli_csv = Path("dataset/stimuli.csv")
     # Set the external directory where MP3 and WAV files will be written.
-    output_dir = Path("/path/to/audio")
+    audio_dir = Path("/mnt/data/Projects/SubstanceVSStructure/audio")
     # Set whether MP3 files will also be converted to WAV files.
     convert_to_wav = True
 
-    generate_audio(input_dir / "stimuli.csv", output_dir, convert_to_wav)
+    print(" - Finding words:")
+    words = collect_words(stimuli_csv)
+
+    print(" - Generating MP3 files with Amazon Polly:")
+    generate_audio(words, audio_dir)
+
+    if not convert_to_wav:
+        return
+
+    print(" - Converting MP3 files to WAV:")
+    convert_audio(audio_dir)
 
 
 if __name__ == "__main__":

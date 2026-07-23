@@ -72,7 +72,15 @@ def run_experiment(trial_num: str, runs: range):
             rep = Trainer(seq2seq, recorder)
             if hp.run_mode == "train and evaluate":
                 rep.run(train_dataloader, test_dataloader, "test")
+                rep.evaluate_attention(test_dataloader, eval_epoch=hp.n_epochs - 1)
+                rep.evaluate_embedding()
+                rep.evaluate_audio_embedding(test_dataloader, eval_epoch=hp.n_epochs - 1)
             elif hp.run_mode == "tuning":
                 rep.run(train_dataloader, valid_dataloader, "valid")
+                rep.evaluate_attention(valid_dataloader, eval_epoch=hp.n_epochs - 1)
+                rep.evaluate_embedding()
+                rep.evaluate_audio_embedding(valid_dataloader, eval_epoch=hp.n_epochs - 1)
             else:
-                rep.inspect(test_dataloader, "test")
+                rep.evaluate_attention(test_dataloader, eval_epoch=hp.n_epochs - 1)
+                rep.evaluate_embedding()
+                rep.evaluate_audio_embedding(test_dataloader, eval_epoch=hp.n_epochs - 1)

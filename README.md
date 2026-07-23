@@ -1,17 +1,33 @@
 # SubstanceVSStructure
 
-Audio T1 experiments on rounding harmony and disharmony. The four static
-conditions are `simple_natural`, `simple_unnatural`, `complex_natural`, and
-`complex_unnatural`; all are left-to-right.
+SubstanceVSStructure investigates the learnability of phonological patterns
+with neural network models. It studies rounding harmony and rounding
+disharmony with a fixed, pre-generated stimulus set. The project uses only
+left-to-right mappings and an audio sequence-to-sequence model.
 
-Place the pre-generated materials here:
+## Experimental Conditions
 
-```text
-dataset/
-  stimuli.csv
-```
+The experiment compares four conditions. In every condition, the trigger is
+the first vowel and the target is the second vowel.
 
-The shared stimuli CSV must have these columns:
+- `simple_natural`: high targets match the trigger's rounding; other targets
+  are faithful.
+- `simple_unnatural`: high targets mismatch the trigger's rounding; other
+  targets are faithful.
+- `complex_natural`: targets match the trigger's rounding when the two vowels
+  agree in height; other targets are faithful.
+- `complex_unnatural`: targets mismatch the trigger's rounding when the two
+  vowels agree in height; other targets are faithful.
+
+## Dataset
+
+The shared [stimuli.csv](dataset/stimuli.csv) contains 76,160 rows: 19,040
+stimuli for each condition. It uses 17 onsets, 17 codas, and eight vowels with
+rounding, height, and tense/lax specifications. The six bisyllabic templates
+are `V-CV`, `V-CVC`, `CV-CV`, `VC-V`, `VC-VC`, and `CVC-V`. Tense vowels occur
+in open syllables and lax vowels occur in closed syllables.
+
+The CSV contains these columns:
 
 ```text
 condition,ur_syll,sr_syll,ur_string,sr_string
@@ -19,49 +35,64 @@ condition,ur_syll,sr_syll,ur_string,sr_string
 
 `ur_syll` and `sr_syll` retain syllable boundaries. `ur_string` and
 `sr_string` are the text labels and WAV basenames. Set `audio_dir` in
-`src/hyper_params.py` to the external directory containing those WAV files.
+[hyper_params.py](src/hyper_params.py) to the external directory containing
+the WAV files.
 
-Generate the full 76,160-row stimulus list:
+Generate the stimulus list with:
 
 ```bash
 python3 dataset/stimuli_generator.py
 ```
 
-Generate the corresponding audio with configured AWS credentials. This uses
-Amazon Polly's `Danielle` neural voice and requires FFmpeg for MP3-to-WAV
-conversion:
+## Model
 
-```bash
-python3 dataset/audio_generator.py
-```
+The model is a sequence-to-sequence architecture inspired by Google
+Translatotron. It encodes a source mel spectrogram, predicts the surface
+string with a Bahdanau-attention text decoder, and predicts the surface mel
+spectrogram with a multi-head-attention audio synthesizer and postnet.
+Training therefore jointly optimizes surface-string prediction and
+surface-spectrogram reconstruction.
 
-Set the paths in each generator's `main()` before running it.
+## Training and Evaluation
 
-Create whole-word TextGrids plus the MFA label mapping and pronunciation
-dictionary after audio generation:
+For each condition and run, the experiment splits that condition's stimuli at
+runtime into train, validation, and test subsets using the ratios in
+`data_split_ratio`. The split is seeded with `base_seed + run_num`.
 
-```bash
-python3 dataset/create_textgrid.py
-```
+- `train and evaluate`: trains on the training split, evaluates on the test
+  split, then creates attention, text-embedding, and audio-embedding
+  inspection outputs from the final checkpoint.
+- `tuning`: trains on the training split, evaluates on the validation split,
+  then creates the same inspection outputs from the final checkpoint.
+- `inspection`: loads the checkpoint from epoch `n_epochs - 1` and creates
+  inspection outputs without training.
 
-The generated dictionary marks the first vowel with primary stress and the
-second vowel as unstressed.
+Audio-embedding inspection expects MFA-aligned TextGrids in `textgrid_dir`.
 
-Install the dependencies and run the experiment:
+Install dependencies and run the experiment:
 
 ```bash
 pip install -r requirements.txt
 python3 src/main.py --device cpu
 ```
 
-Use `--trial-num`, `--runs 0:5`, `--n-epochs`, `--save-epochs`, and
-`--base-seed` to select the experimental run. `--trial-num` defaults to a
-timestamp in `YYYYMMDDHHMM` format. Conditions and batch size are fixed in
-`src/hyper_params.py`. Splits are drawn at runtime from each
-condition-specific subset of the shared dataset using `base_seed + run`. Results and checkpoints are
-written under `output/{trial_num}/{condition}/run{n}/`.
+`main.py` accepts `--trial-num`, `--runs`, `--device`, `--n-epochs`,
+`--save-epochs`, `--base-seed`, and `--run-mode`. `--trial-num` defaults to a
+timestamp in `YYYYMMDDHHMM` format. Conditions and batch size are controlled
+in [hyper_params.py](src/hyper_params.py).
 
-Run modes: `--run-mode "train and evaluate"` trains and
-evaluates on the test split; `--run-mode tuning` uses the validation split;
-and `--run-mode inspection` loads that trial's checkpoint from epoch
-`n_epochs - 1` and evaluates it without training.
+## Outputs
+
+Each trial writes to `output/{trial_num}/`. The accuracy and prediction CSVs,
+accuracy plots, text embedding plots, and audio embedding plots are grouped
+across conditions and runs. Model checkpoints and attention plots retain
+run-specific subdirectories.
+
+Typical outputs include:
+
+- `acc.csv` and `pred.csv`
+- `model_files/`
+- `accuracy_plots/`
+- `attention_plots/`
+- `embedding_plots/`
+- `audio_embedding_plots/`
