@@ -4,6 +4,7 @@ from pathlib import Path
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
+import tqdm
 
 import hyper_params as hp
 import utils
@@ -48,7 +49,7 @@ class Trainer:
         print(f"Untrained model stored at {model_file}")
 
         # Train and evaluate at each epoch.
-        for epoch in range(hp.n_epochs):
+        for epoch in tqdm.tqdm(range(hp.n_epochs)):
             train_rec_loss, train_pred_loss, train_src, train_trg, train_pred = (
                 self.train_one_epoch(
                     train_dataloader,
