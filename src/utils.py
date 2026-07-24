@@ -152,7 +152,13 @@ def plot_embed(embed_store, focus_list, embed_plot, plot_option="focus"):
     focus_reduced_data = focus_pca.fit_transform(focus_embed_df)
     focus_reduced_df = pd.DataFrame(focus_reduced_data, columns=["pc1", "pc2", "pc3"])
     focus_reduced_df["phoneme"] = focus_embed_df.index
-    focus_embed_colors = _build_color_map(hp.vowels, FOCUS_COLOR_PALETTE)
+    focus_embed_colors = {
+        phoneme: _rgb_to_hex(color)
+        for phoneme, color in _build_color_map(
+            hp.vowels,
+            FOCUS_COLOR_PALETTE,
+        ).items()
+    }
 
     plt.rcParams.update({"font.size": 5})
     if plot_option == "all":
@@ -160,7 +166,13 @@ def plot_embed(embed_store, focus_list, embed_plot, plot_option="focus"):
         all_reduced_data = all_pca.fit_transform(all_embed_df)
         all_reduced_df = pd.DataFrame(all_reduced_data, columns=["pc1", "pc2", "pc3"])
         all_reduced_df["phoneme"] = all_embed_df.index
-        all_embed_colors = _build_color_map(EMBED_NEW_IDX, COLOR_PALETTE)
+        all_embed_colors = {
+            phoneme: _rgb_to_hex(color)
+            for phoneme, color in _build_color_map(
+                EMBED_NEW_IDX,
+                COLOR_PALETTE,
+            ).items()
+        }
 
         fig = plt.figure(figsize=(6, 2.5))
         focus_ax = fig.add_subplot(121, projection="3d")
