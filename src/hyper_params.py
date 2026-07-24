@@ -42,8 +42,29 @@ conditions = [
     "complex_unnatural",
 ]
 
-# Define vowel labels mappings.
+# Define syllable inventories and licensed word structures.
+onsets = [
+    "m", "n", "p", "t", "k", "b", "d", "g", "f", "s", "v", "z", "ʃ", "ʒ",
+    "θ", "ð", "h",
+]
+codas = [
+    "m", "n", "ŋ", "p", "t", "k", "b", "d", "g", "f", "s", "v", "z", "ʃ", "ʒ",
+    "θ", "ð",
+]
+word_struct = ["010-110", "010-111", "110-110", "011-010", "011-011", "111-010"]
+
+# Define vowel labels, syllable classes, and ARPABET mappings.
 vowels = ["i", "e", "u", "o", "ɪ", "ɛ", "ʊ", "ɔ"]
+vowel_classes = {
+    "i": "tense",
+    "e": "tense",
+    "u": "tense",
+    "o": "tense",
+    "ɪ": "lax",
+    "ɛ": "lax",
+    "ʊ": "lax",
+    "ɔ": "lax",
+}
 arpabet_to_ipa = {
     "IY": "i",
     "EY": "e",

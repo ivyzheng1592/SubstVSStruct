@@ -28,6 +28,8 @@ class Recorder:
         self.pred_store = {
             "trial_num": [], "condition": [], "run_num": [], "epoch": [],
             "record_type": [], "ur": [], "sr": [], "pred_sr": [],
+            "v1_error": [], "v2_error": [], "sr_v1": [], "sr_v2": [],
+            "pred_sr_v1": [], "pred_sr_v2": [],
         }
 
         # Create the audio embedding stores.
@@ -109,6 +111,81 @@ class Recorder:
         _, pred_sr_string = self.sr_alphabet.vec2word(pred_sr_vector)
         return ur_string, sr_string, pred_sr_string
 
+    def tensor2syll(self, ur, sr, pred_sr):
+        # Convert tensors to symbol lists.
+        ur_list, sr_list, pred_sr_list = self.tensor2list(ur, sr, pred_sr)
+
+        # Decompose symbol lists into syllables.
+        ur_sylls = self.decompose_stimuli(ur_list)
+        sr_sylls = self.decompose_stimuli(sr_list)
+        pred_sr_sylls = self.decompose_stimuli(pred_sr_list)
+
+        return ur_sylls, sr_sylls, pred_sr_sylls
+
+    def decompose_stimuli(self, word_list):
+        # Copy the input tokens before removing boundary markers.
+        word_copy = word_list.copy()
+
+        # Remove the leading SOS token.
+        if word_copy and word_copy[0] == hp.sos_token:
+            word_copy.pop(0)
+        # Remove trailing PAD tokens.
+        while word_copy and word_copy[-1] == hp.pad_token:
+            word_copy.pop()
+        # Remove trailing EOS tokens.
+        while word_copy and word_copy[-1] == hp.eos_token:
+            word_copy.pop()
+
+        sylls = []
+        pos = 0
+
+        # Parse the word from left to right into syllables.
+        while pos < len(word_copy):
+            syll = [None, None, None]
+
+            # Read an optional onset consonant.
+            if word_copy[pos] in hp.onsets:
+                syll[0] = word_copy[pos]
+                pos += 1
+
+            # Read the vowel slot.
+            if pos >= len(word_copy) or word_copy[pos] not in hp.vowels:
+                return [False, False, False]
+            syll[1] = word_copy[pos]
+            pos += 1
+
+            # Read or validate the coda slot.
+            vowel_class = hp.vowel_classes[syll[1]]
+            if vowel_class == "lax":
+                # Read the required coda after a lax vowel.
+                if pos >= len(word_copy) or word_copy[pos] not in hp.codas:
+                    return [False, False, False]
+                syll[2] = word_copy[pos]
+                pos += 1
+            else:
+                # Reject a coda after a tense vowel.
+                if (
+                    pos < len(word_copy)
+                    and word_copy[pos] in hp.codas
+                    and word_copy[pos] not in hp.onsets
+                ):
+                    return [False, False, False]
+
+            sylls.append(syll)
+
+        # Convert parsed syllables into onset-vowel-coda template bits.
+        bits = []
+        for onset, vowel, coda in sylls:
+            bits.append(
+                ("1" if onset else "0")
+                + "1"
+                + ("1" if coda else "0")
+            )
+        if "-".join(bits) not in hp.word_struct:
+            return [False, False, False]
+
+        return sylls
+
     def record_acc(self, epoch, record_type, rec_loss, pred_loss, pred_acc):
         # Add current accuracy data to the accuracy store.
         self._append_base_fields(self.acc_store, epoch, record_type)
@@ -124,13 +201,58 @@ class Recorder:
                 ur_string, sr_string, pred_sr_string = self.tensor2string(
                     src[i][:, j], trg[i][:, j], pred_trg[i][:, j]
                 )
-                epoch_correct.append(int(sr_string == pred_sr_string))
+                _, sr_sylls, pred_sr_sylls = self.tensor2syll(
+                    src[i][:, j],
+                    trg[i][:, j],
+                    pred_trg[i][:, j],
+                )
+
+                # Record prediction correctness.
+                if sr_string == pred_sr_string:
+                    epoch_correct.append(1)
+                    continue
+                epoch_correct.append(0)
+
+                # Skip predictions without legal syllable structures.
+                if pred_sr_sylls == [False, False, False]:
+                    continue
+
+                # Extract target and predicted onset-vowel-coda slots.
+                syll_count = len(sr_sylls)
+                sr_onsets = [syll[0] for syll in sr_sylls]
+                sr_vowels = [syll[1] for syll in sr_sylls]
+                sr_codas = [syll[2] for syll in sr_sylls]
+                pred_onsets = [syll[0] for syll in pred_sr_sylls]
+                pred_vowels = [syll[1] for syll in pred_sr_sylls]
+                pred_codas = [syll[2] for syll in pred_sr_sylls]
+
+                # Skip predictions with onset or coda errors.
+                if any(
+                    sr_onsets[index] != pred_onsets[index]
+                    or sr_codas[index] != pred_codas[index]
+                    for index in range(syll_count)
+                ):
+                    continue
+
                 self._append_base_fields(self.pred_store, epoch, record_type)
                 self.pred_store["ur"].append(ur_string)
                 self.pred_store["sr"].append(sr_string)
                 self.pred_store["pred_sr"].append(pred_sr_string)
+
+                sr_v1, sr_v2 = sr_vowels
+                pred_sr_v1, pred_sr_v2 = pred_vowels
+
+                # Record vowel-specific prediction errors.
+                self.pred_store["v1_error"].append(int(sr_v1 != pred_sr_v1))
+                self.pred_store["v2_error"].append(int(sr_v2 != pred_sr_v2))
+                self.pred_store["sr_v1"].append(sr_v1)
+                self.pred_store["sr_v2"].append(sr_v2)
+                self.pred_store["pred_sr_v1"].append(pred_sr_v1)
+                self.pred_store["pred_sr_v2"].append(pred_sr_v2)
         if not epoch_correct:
-            raise RuntimeError(f"No predictions recorded for epoch {epoch} ({record_type})")
+            raise RuntimeError(
+                f"No predictions were evaluated for epoch {epoch} ({record_type})"
+            )
         return sum(epoch_correct) / len(epoch_correct)
 
     def read_vowel_intervals(self, textgrid_file):

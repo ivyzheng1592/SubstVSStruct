@@ -68,6 +68,9 @@ runtime into train, validation, and test subsets using the ratios in
   inspection outputs without training.
 
 Audio-embedding inspection expects MFA-aligned TextGrids in `textgrid_dir`.
+Prediction logs retain only erroneous predictions with legal syllable
+structures and matching onset and coda values; they report errors in the two
+vowel positions separately.
 
 Install dependencies and run the experiment:
 

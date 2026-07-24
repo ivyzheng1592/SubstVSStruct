@@ -181,8 +181,22 @@ def plot_embed(embed_store, focus_list, embed_plot, plot_option="focus"):
         all_ax.set_position([0.35, 0.15, 0.35, 0.75])
         for i in focus_reduced_df.index:
             label = focus_reduced_df.loc[i, "phoneme"]
-            focus_ax.scatter(focus_reduced_df.loc[i, "pc1"], focus_reduced_df.loc[i, "pc2"], focus_reduced_df.loc[i, "pc3"], s=5, color=focus_embed_colors[label], label=label)
-            focus_ax.text(focus_reduced_df.loc[i, "pc1"], focus_reduced_df.loc[i, "pc2"], focus_reduced_df.loc[i, "pc3"], label, ha="left", va="bottom")
+            focus_ax.scatter(
+                focus_reduced_df.loc[i, "pc1"],
+                focus_reduced_df.loc[i, "pc2"],
+                focus_reduced_df.loc[i, "pc3"],
+                s=5,
+                color=focus_embed_colors[label],
+                label=label,
+            )
+            focus_ax.text(
+                focus_reduced_df.loc[i, "pc1"],
+                focus_reduced_df.loc[i, "pc2"],
+                focus_reduced_df.loc[i, "pc3"],
+                label,
+                ha="left",
+                va="bottom",
+            )
         focus_ax.set_title("Vowel embedding")
         focus_ax.set_xlabel("pc1")
         focus_ax.set_ylabel("pc2")
@@ -191,26 +205,72 @@ def plot_embed(embed_store, focus_list, embed_plot, plot_option="focus"):
 
         for i in all_reduced_df.index:
             label = all_reduced_df.loc[i, "phoneme"]
-            all_ax.scatter(all_reduced_df.loc[i, "pc1"], all_reduced_df.loc[i, "pc2"], all_reduced_df.loc[i, "pc3"], s=5, color=all_embed_colors[label], label=label)
-            all_ax.text(all_reduced_df.loc[i, "pc1"], all_reduced_df.loc[i, "pc2"], all_reduced_df.loc[i, "pc3"], label, ha="left", va="bottom")
+            all_ax.scatter(
+                all_reduced_df.loc[i, "pc1"],
+                all_reduced_df.loc[i, "pc2"],
+                all_reduced_df.loc[i, "pc3"],
+                s=5,
+                color=all_embed_colors[label],
+                label=label,
+            )
+            all_ax.text(
+                all_reduced_df.loc[i, "pc1"],
+                all_reduced_df.loc[i, "pc2"],
+                all_reduced_df.loc[i, "pc3"],
+                label,
+                ha="left",
+                va="bottom",
+            )
         all_ax.set_title("Phoneme embedding")
         all_ax.set_xlabel("pc1")
         all_ax.set_ylabel("pc2")
         all_ax.set_zlabel("pc3")
         push_text_free(fig, all_ax)
-        fig.legend(handles=_build_legend_handles(EMBED_NEW_IDX, all_embed_colors, 3), loc="center left", bbox_to_anchor=(0.78, 0.5), ncol=2, frameon=False, fontsize=5, handletextpad=0.2, columnspacing=0.5)
+        fig.legend(
+            handles=_build_legend_handles(EMBED_NEW_IDX, all_embed_colors, 3),
+            loc="center left",
+            bbox_to_anchor=(0.78, 0.5),
+            ncol=2,
+            frameon=False,
+            fontsize=5,
+            handletextpad=0.2,
+            columnspacing=0.5,
+        )
     else:
         fig = plt.figure(figsize=(2.5, 2))
         ax = fig.add_subplot(111, projection="3d")
         ax.set_position([0.0, 0.25, 0.7, 0.7])
         for i in focus_reduced_df.index:
             label = focus_reduced_df.loc[i, "phoneme"]
-            ax.scatter(focus_reduced_df.loc[i, "pc1"], focus_reduced_df.loc[i, "pc2"], focus_reduced_df.loc[i, "pc3"], s=5, color=focus_embed_colors[label], label=label)
-            ax.text(focus_reduced_df.loc[i, "pc1"], focus_reduced_df.loc[i, "pc2"], focus_reduced_df.loc[i, "pc3"], label, ha="left", va="bottom")
+            ax.scatter(
+                focus_reduced_df.loc[i, "pc1"],
+                focus_reduced_df.loc[i, "pc2"],
+                focus_reduced_df.loc[i, "pc3"],
+                s=5,
+                color=focus_embed_colors[label],
+                label=label,
+            )
+            ax.text(
+                focus_reduced_df.loc[i, "pc1"],
+                focus_reduced_df.loc[i, "pc2"],
+                focus_reduced_df.loc[i, "pc3"],
+                label,
+                ha="left",
+                va="bottom",
+            )
         ax.set_xlabel("pc1")
         ax.set_ylabel("pc2")
         ax.set_zlabel("pc3")
-        fig.legend(handles=_build_legend_handles(hp.vowels, focus_embed_colors, 3), loc="center left", bbox_to_anchor=(0.85, 0.6), ncol=1, frameon=False, fontsize=5, handletextpad=0.2, columnspacing=0.5)
+        fig.legend(
+            handles=_build_legend_handles(hp.vowels, focus_embed_colors, 3),
+            loc="center left",
+            bbox_to_anchor=(0.85, 0.6),
+            ncol=1,
+            frameon=False,
+            fontsize=5,
+            handletextpad=0.2,
+            columnspacing=0.5,
+        )
         push_text_free(fig, ax)
     plt.savefig(embed_plot, dpi=300)
     plt.close()
@@ -282,9 +342,21 @@ def plot_embed_updated(embed_store, focus_list, embed_plot):
     initial_epoch = epochs[0]
     traces = []
     for label in EMBED_NEW_IDX:
-        traces.append(build_trace(combined_df[(combined_df["epoch"] == initial_epoch) & (combined_df["phoneme"] == label)], label, phoneme_colors[label], True, True))
+        plot_df = combined_df[
+            (combined_df["epoch"] == initial_epoch)
+            & (combined_df["phoneme"] == label)
+        ]
+        traces.append(
+            build_trace(plot_df, label, phoneme_colors[label], True, True)
+        )
     for label in hp.vowels:
-        traces.append(build_trace(focus_combined_df[(focus_combined_df["epoch"] == initial_epoch) & (focus_combined_df["phoneme"] == label)], label, vowel_colors[label], False, False))
+        plot_df = focus_combined_df[
+            (focus_combined_df["epoch"] == initial_epoch)
+            & (focus_combined_df["phoneme"] == label)
+        ]
+        traces.append(
+            build_trace(plot_df, label, vowel_colors[label], False, False)
+        )
 
     phoneme_count = len(EMBED_NEW_IDX)
     vowel_count = len(hp.vowels)
@@ -292,26 +364,116 @@ def plot_embed_updated(embed_store, focus_list, embed_plot):
     for epoch in epochs:
         frame_traces = []
         for label in EMBED_NEW_IDX:
-            frame_traces.append(build_trace(combined_df[(combined_df["epoch"] == epoch) & (combined_df["phoneme"] == label)], label, phoneme_colors[label]))
+            plot_df = combined_df[
+                (combined_df["epoch"] == epoch)
+                & (combined_df["phoneme"] == label)
+            ]
+            frame_traces.append(build_trace(plot_df, label, phoneme_colors[label]))
         for label in hp.vowels:
-            frame_traces.append(build_trace(focus_combined_df[(focus_combined_df["epoch"] == epoch) & (focus_combined_df["phoneme"] == label)], label, vowel_colors[label]))
-        frames.append(go.Frame(name=str(epoch), data=frame_traces, traces=list(range(phoneme_count + vowel_count))))
+            plot_df = focus_combined_df[
+                (focus_combined_df["epoch"] == epoch)
+                & (focus_combined_df["phoneme"] == label)
+            ]
+            frame_traces.append(build_trace(plot_df, label, vowel_colors[label]))
+        frames.append(
+            go.Frame(
+                name=str(epoch),
+                data=frame_traces,
+                traces=list(range(phoneme_count + vowel_count)),
+            )
+        )
 
-    slider_steps = [{"label": str(epoch), "method": "animate", "args": [[str(epoch)], {"mode": "immediate", "frame": {"duration": 0, "redraw": True}, "transition": {"duration": 0}}]} for epoch in epochs]
+    slider_steps = []
+    for epoch in epochs:
+        slider_steps.append(
+            {
+                "label": str(epoch),
+                "method": "animate",
+                "args": [
+                    [str(epoch)],
+                    {
+                        "mode": "immediate",
+                        "frame": {"duration": 0, "redraw": True},
+                        "transition": {"duration": 0},
+                    },
+                ],
+            }
+        )
     visibility_phoneme = [True] * phoneme_count + [False] * vowel_count
     visibility_vowel = [False] * phoneme_count + [True] * vowel_count
     fig = go.Figure(data=traces, frames=frames)
     fig.update_layout(
         title="Phoneme embedding",
-        scene={"xaxis_title": "pc1", "yaxis_title": "pc2", "zaxis_title": "pc3"},
+        scene={
+            "xaxis_title": "pc1",
+            "yaxis_title": "pc2",
+            "zaxis_title": "pc3",
+        },
         legend={"itemsizing": "constant"},
-        updatemenus=[{"type": "buttons", "direction": "right", "x": 0, "y": 1.15, "buttons": [
-            {"label": "phoneme", "method": "update", "args": [{"visible": visibility_phoneme, "showlegend": visibility_phoneme}, {"title": "Phoneme embedding"}]},
-            {"label": "vowel", "method": "update", "args": [{"visible": visibility_vowel, "showlegend": visibility_vowel}, {"title": "Vowel embedding"}]},
-            {"label": "play", "method": "animate", "args": [None, {"fromcurrent": True, "frame": {"duration": 500, "redraw": True}, "transition": {"duration": 0}}]},
-            {"label": "pause", "method": "animate", "args": [[None], {"mode": "immediate", "frame": {"duration": 0, "redraw": False}, "transition": {"duration": 0}}]},
-        ]}],
-        sliders=[{"active": 0, "currentvalue": {"prefix": "epoch="}, "pad": {"t": 40}, "steps": slider_steps}],
+        updatemenus=[
+            {
+                "type": "buttons",
+                "direction": "right",
+                "x": 0,
+                "y": 1.15,
+                "buttons": [
+                    {
+                        "label": "phoneme",
+                        "method": "update",
+                        "args": [
+                            {
+                                "visible": visibility_phoneme,
+                                "showlegend": visibility_phoneme,
+                            },
+                            {"title": "Phoneme embedding"},
+                        ],
+                    },
+                    {
+                        "label": "vowel",
+                        "method": "update",
+                        "args": [
+                            {
+                                "visible": visibility_vowel,
+                                "showlegend": visibility_vowel,
+                            },
+                            {"title": "Vowel embedding"},
+                        ],
+                    },
+                    {
+                        "label": "play",
+                        "method": "animate",
+                        "args": [
+                            None,
+                            {
+                                "fromcurrent": True,
+                                "frame": {"duration": 500, "redraw": True},
+                                "transition": {"duration": 0},
+                            },
+                        ],
+                    },
+                    {
+                        "label": "pause",
+                        "method": "animate",
+                        "args": [
+                            [None],
+                            {
+                                "mode": "immediate",
+                                "frame": {"duration": 0, "redraw": False},
+                                "transition": {"duration": 0},
+                            },
+                        ],
+                    },
+                ],
+            }
+        ],
+        sliders=[
+            {
+                "active": 0,
+                "currentvalue": {"prefix": "epoch="},
+                "pad": {"t": 40},
+                "steps": slider_steps,
+            }
+        ],
     )
     fig.write_html(embed_plot)
 
@@ -426,7 +588,14 @@ def plot_aud_embed_updated(aud_embed_store, embed_plot):
                     x=plot_df["pc1"], y=plot_df["pc2"], z=plot_df["pc3"],
                     mode="markers", name=vowel_label, legendgroup=vowel_label,
                     marker={"size": 3, "color": colors[vowel_label]},
-                    customdata=plot_df[["word_ref", "vowel_index", "vowel_label", "spectrogram_type"]],
+                    customdata=plot_df[
+                        [
+                            "word_ref",
+                            "vowel_index",
+                            "vowel_label",
+                            "spectrogram_type",
+                        ]
+                    ],
                     hovertemplate=(
                         "word_ref=%{customdata[0]}<br>"
                         "vowel_index=%{customdata[1]}<br>"
@@ -441,11 +610,38 @@ def plot_aud_embed_updated(aud_embed_store, embed_plot):
     buttons = []
     for spectrogram_type in spectrogram_types:
         visible = [trace.customdata[0][3] == spectrogram_type for trace in fig.data]
-        buttons.append({"label": spectrogram_type, "method": "update", "args": [{"visible": visible, "showlegend": visible}, {"title": f"Spectrogram vowel embedding: {spectrogram_type}", "showlegend": True}]})
+        buttons.append(
+            {
+                "label": spectrogram_type,
+                "method": "update",
+                "args": [
+                    {"visible": visible, "showlegend": visible},
+                    {
+                        "title": (
+                            "Spectrogram vowel embedding: "
+                            f"{spectrogram_type}"
+                        ),
+                        "showlegend": True,
+                    },
+                ],
+            }
+        )
     fig.update_layout(
         title="Spectrogram vowel embedding: source",
-        scene={"xaxis_title": "pc1", "yaxis_title": "pc2", "zaxis_title": "pc3"},
-        updatemenus=[{"type": "buttons", "direction": "right", "buttons": buttons, "x": 0, "y": 1.12}],
+        scene={
+            "xaxis_title": "pc1",
+            "yaxis_title": "pc2",
+            "zaxis_title": "pc3",
+        },
+        updatemenus=[
+            {
+                "type": "buttons",
+                "direction": "right",
+                "buttons": buttons,
+                "x": 0,
+                "y": 1.12,
+            }
+        ],
     )
     fig.write_html(embed_plot)
     return int(combined_df["item_index"].nunique())
