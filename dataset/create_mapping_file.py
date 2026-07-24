@@ -107,9 +107,9 @@ def main():
     # Set the stimulus list used to build MFA mappings.
     stimuli_file = Path("dataset/stimuli.csv")
     # Set the TextGrid label mapping file.
-    mapping_file = Path("dataset/textgrid.txt")
+    mapping_file = Path("/mnt/data/Projects/SubstanceVSStructure/dataset/textgrid.txt")
     # Set the MFA pronunciation dictionary file.
-    dictionary_file = Path("dataset/wordlist.txt")
+    dictionary_file = Path("/mnt/data/Projects/SubstanceVSStructure/dataset/wordlist.txt")
 
     print(" - Reading stimulus list:")
     stimuli = load_stimuli(stimuli_file)

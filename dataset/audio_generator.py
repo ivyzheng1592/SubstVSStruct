@@ -77,7 +77,7 @@ def main():
     # Set the stimulus list used to collect audio forms.
     stimuli_csv = Path("dataset/stimuli.csv")
     # Set the external directory where MP3 and WAV files will be written.
-    audio_dir = Path("/mnt/data/Projects/SubstanceVSStructure/audio")
+    audio_dir = Path("/mnt/data/Projects/SubstanceVSStructure/dataset/audio")
     # Set whether MP3 files will also be converted to WAV files.
     convert_to_wav = True
 

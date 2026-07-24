@@ -61,9 +61,9 @@ def create_textgrids_for_folder(wav_folder, mapping):
 
 def main():
     # Set the directory containing the WAV files.
-    wav_folder = Path("/mnt/data/Projects/SubstanceVSStructure/audio")
+    wav_folder = Path("/mnt/data/Projects/SubstanceVSStructure/dataset/audio")
     # Set the TextGrid label mapping file.
-    mapping_file = Path("dataset/textgrid.txt")
+    mapping_file = Path("/mnt/data/Projects/SubstanceVSStructure/dataset/textgrid.txt")
 
     print(" - Reading TextGrid mapping:")
     mapping = load_textgrid_mapping(mapping_file)
