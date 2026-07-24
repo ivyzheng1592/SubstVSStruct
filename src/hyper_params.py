@@ -31,8 +31,8 @@ batch_size = 32
 base_seed = 1234
 device = "cuda"
 run_mode = "train and evaluate" # "train and evaluate", "tuning", "inspection"
-audio_dir = "/mnt/data/Projects/SubstanceVSStructure/audio"
-textgrid_dir = "/mnt/data/Projects/SubstanceVSStructure/audio"
+audio_dir = "/mnt/data/Projects/SubstanceVSStructure/dataset/audio"
+textgrid_dir = "/mnt/data/Projects/SubstanceVSStructure/dataset/audio_segmented"
 
 # Define experiment conditions.
 conditions = [
