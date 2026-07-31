@@ -50,7 +50,7 @@ def match_sr_vowels(vowels, condition):
     trigger_height = VOWELS[trigger][1]
     target_height = VOWELS[target][1]
     simple = condition.startswith("simple")
-    natural = condition.endswith("natural")
+    natural = condition.endswith("_natural")
     applies = target_height == "high" if simple else trigger_height == target_height
     if not applies:
         return [trigger, target]
