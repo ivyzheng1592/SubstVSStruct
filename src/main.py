@@ -24,7 +24,7 @@ def _resolve_trial_num(trial_num: str | None) -> str:
 
 
 def _build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Run SubstanceVSStructure Audio T1 experiments.")
+    parser = argparse.ArgumentParser(description="Run SubstanceVSStructure experiments.")
     parser.add_argument(
         "--trial-num", default=None,
         help="Output identifier; defaults to YYYYMMDDHHMM.")
