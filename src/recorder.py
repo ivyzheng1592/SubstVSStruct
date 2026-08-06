@@ -32,6 +32,14 @@ class Recorder:
             "pred_sr_v1": [], "pred_sr_v2": [],
         }
 
+        # Create the forced-choice recorder store.
+        self.forced_choice_store = {
+            "trial_num": [], "condition": [], "run_num": [], "epoch": [],
+            "record_type": [], "ur": [], "grammatical_sr": [],
+            "foil_sr": [], "grammatical_prob": [], "foil_prob": [],
+            "choice": [],
+        }
+
         # Create the audio embedding stores.
         self.aud_embed_store = {
             "spectrogram_type": [], "item_index": [], "word_ref": [],
@@ -50,6 +58,7 @@ class Recorder:
         self.output_dir = Path("output") / trial_num
         self.acc_file = self.output_dir / "acc.csv"
         self.pred_file = self.output_dir / "pred.csv"
+        self.forced_choice_file = self.output_dir / "forced_choice.csv"
         self.model_dir = self.output_dir / "model_files" / (
             self.run_root + "_model_files"
         )
@@ -255,6 +264,43 @@ class Recorder:
             )
         return sum(epoch_correct) / len(epoch_correct)
 
+    def record_forced_choice(
+        self,
+        epoch,
+        record_type,
+        src_txts,
+        grammatical_srs,
+        foil_srs,
+        probabilities,
+    ):
+        # Record forced-choice probabilities from every evaluation batch.
+        for src_txt, grammatical_sr, foil_sr, batch_probabilities in zip(
+            src_txts,
+            grammatical_srs,
+            foil_srs,
+            probabilities,
+        ):
+            for batch_index in range(hp.batch_size):
+                source = src_txt[:, batch_index].cpu().numpy()
+                _, ur_string = self.ur_alphabet.vec2word(source)
+                grammatical_prob = batch_probabilities[batch_index, 0].item()
+                foil_prob = batch_probabilities[batch_index, 1].item()
+
+                self._append_base_fields(self.forced_choice_store, epoch, record_type)
+                self.forced_choice_store["ur"].append(ur_string)
+                self.forced_choice_store["grammatical_sr"].append(
+                    grammatical_sr[batch_index]
+                )
+                self.forced_choice_store["foil_sr"].append(foil_sr[batch_index])
+                self.forced_choice_store["grammatical_prob"].append(
+                    grammatical_prob
+                )
+                self.forced_choice_store["foil_prob"].append(foil_prob)
+                if grammatical_prob >= foil_prob:
+                    self.forced_choice_store["choice"].append("grammatical")
+                else:
+                    self.forced_choice_store["choice"].append("foil")
+
     def read_vowel_intervals(self, textgrid_file):
         # Read vowel intervals from the phones tier.
         current_tier = None
@@ -395,3 +441,10 @@ class Recorder:
             header=not self.pred_file.exists(),
             index=False,
         )
+        if hp.is_variant:
+            pd.DataFrame(self.forced_choice_store).to_csv(
+                self.forced_choice_file,
+                mode="a",
+                header=not self.forced_choice_file.exists(),
+                index=False,
+            )

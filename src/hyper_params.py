@@ -34,13 +34,24 @@ run_mode = "train and evaluate" # "train and evaluate", "tuning", "inspection"
 audio_dir = "/mnt/data/Projects/SubstanceVSStructure/dataset/audio"
 textgrid_dir = "/mnt/data/Projects/SubstanceVSStructure/dataset/audio_segmented"
 
-# Define experiment conditions.
-conditions = [
+# Define original experiment conditions.
+conditions_original = [
     "simple_natural",
     "simple_unnatural",
     "complex_natural",
     "complex_unnatural",
 ]
+
+# Define variant experiment conditions.
+conditions_variant = [
+    "consistent_natural",
+    "consistent_unnatural",
+    "inconsistent_natural",
+    "inconsistent_unnatural",
+]
+
+# Select the active experiment variant.
+is_variant = False
 
 # Define syllable inventories and licensed word structures.
 onsets = [

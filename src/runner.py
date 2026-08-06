@@ -26,9 +26,14 @@ def run_experiment(trial_num: str, runs: range):
     """Run every configured condition for every requested random seed."""
     dataset_dir = Path("dataset")
     audio_dir = Path(hp.audio_dir)
-    stimuli_file = dataset_dir / "stimuli.csv"
+    if hp.is_variant:
+        stimuli_file = dataset_dir / "stimuli_variant.csv"
+        conditions = hp.conditions_variant
+    else:
+        stimuli_file = dataset_dir / "stimuli.csv"
+        conditions = hp.conditions_original
 
-    for condition in hp.conditions:
+    for condition in conditions:
         for run_num in runs:
             seed = hp.base_seed + run_num
             set_seed(seed)

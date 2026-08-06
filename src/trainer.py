@@ -60,6 +60,10 @@ class Trainer:
             eval_rec_loss, eval_pred_loss, eval_src, eval_trg, eval_pred = (
                 self.evaluate_one_epoch(eval_dataloader)
             )
+            if hp.is_variant:
+                forced_src, forced_grammatical, forced_foil, forced_prob = (
+                    self.evaluate_forced_choice(eval_dataloader)
+                )
 
             # Record predictions and prediction correctness.
             train_acc = self.recorder.record_pred(
@@ -91,6 +95,15 @@ class Trainer:
                 eval_pred_loss,
                 eval_acc,
             )
+            if hp.is_variant:
+                self.recorder.record_forced_choice(
+                    epoch,
+                    eval_record_type,
+                    forced_src,
+                    forced_grammatical,
+                    forced_foil,
+                    forced_prob,
+                )
 
             print(
                 f"Epoch {epoch} Train Reconstruction Task Loss: {train_rec_loss:7.3f} "
@@ -226,6 +239,86 @@ class Trainer:
             trg_txts,
             pred_txts,
         )
+
+    def evaluate_forced_choice(self, data_loader):
+        # Evaluate forced-choice probabilities in one evaluation epoch.
+        self.seq2seq.eval()
+        src_txts = []
+        grammatical_srs = []
+        foil_srs = []
+        probabilities = []
+
+        # Map each UR form to its grammatical and foil forms.
+        candidate_forms = {
+            ur_string: (grammatical_sr_string, foil_sr_string)
+            for ur_string, grammatical_sr_string, foil_sr_string in zip(
+                self.recorder.dataset.annotations["ur_string"],
+                self.recorder.dataset.annotations["grammatical_sr_string"],
+                self.recorder.dataset.annotations["foil_sr_string"],
+            )
+        }
+
+        with torch.no_grad():
+            for input in data_loader:
+                src_txt, _, _, _ = input
+                output, _, _, _, _ = self.seq2seq(input, 0, 0)
+                batch_probabilities = torch.empty(
+                    hp.batch_size,
+                    2,
+                    device=output.device,
+                    dtype=output.dtype,
+                )
+                grammatical_strings = []
+                foil_strings = []
+
+                # Score grammatical and foil forms for every batch item.
+                for batch_index in range(hp.batch_size):
+                    source = src_txt[:, batch_index].cpu().numpy()
+                    _, ur_string = self.recorder.ur_alphabet.vec2word(source)
+                    grammatical_string, foil_string = candidate_forms[ur_string]
+                    grammatical_strings.append(grammatical_string)
+                    foil_strings.append(foil_string)
+
+                    grammatical_vector = self.recorder.sr_alphabet.word2vec(
+                        grammatical_string
+                    )
+                    foil_vector = self.recorder.sr_alphabet.word2vec(foil_string)
+                    grammatical_indices = torch.tensor(
+                        grammatical_vector[1:],
+                        device=output.device,
+                    )
+                    foil_indices = torch.tensor(
+                        foil_vector[1:],
+                        device=output.device,
+                    )
+
+                    # Locate the target token that differs between the forms.
+                    target_index = torch.nonzero(
+                        grammatical_indices != foil_indices,
+                        as_tuple=False,
+                    ).squeeze(1)[0]
+                    target_position = target_index + 1
+                    decoder_log_probs = torch.log_softmax(
+                        output[target_position, batch_index],
+                        dim=0,
+                    )
+
+                    # Store grammatical and foil scores at the target token.
+                    batch_probabilities[batch_index, 0] = decoder_log_probs[
+                        grammatical_indices[target_index]
+                    ]
+                    batch_probabilities[batch_index, 1] = decoder_log_probs[
+                        foil_indices[target_index]
+                    ]
+
+                # Normalize the two candidate scores for every batch item.
+                batch_probabilities = torch.softmax(batch_probabilities, dim=1)
+                src_txts.append(src_txt)
+                grammatical_srs.append(grammatical_strings)
+                foil_srs.append(foil_strings)
+                probabilities.append(batch_probabilities)
+
+        return src_txts, grammatical_srs, foil_srs, probabilities
 
     def evaluate_attention(self, dataloader, eval_epoch=hp.n_epochs - 1):
         # Load one saved model and one evaluation batch.

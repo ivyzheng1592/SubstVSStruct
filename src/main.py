@@ -67,10 +67,11 @@ def main() -> None:
 
     runs = _parse_runs(args.runs)
     trial_num = _resolve_trial_num(args.trial_num)
+    conditions = hp.conditions_variant if hp.is_variant else hp.conditions_original
 
     print(
         f"Running trial={trial_num}, mode={hp.run_mode}, "
-        f"conditions={hp.conditions}, runs={list(runs)}, "
+        f"conditions={conditions}, runs={list(runs)}, "
         f"device={hp.device}"
     )
 
