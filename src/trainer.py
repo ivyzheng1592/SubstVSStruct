@@ -62,7 +62,7 @@ class Trainer:
             )
             if hp.is_variant:
                 forced_src, forced_grammatical, forced_foil, forced_prob = (
-                    self.evaluate_forced_choice(eval_dataloader)
+                    self.evaluate_fc(eval_dataloader)
                 )
 
             # Record predictions and prediction correctness.
@@ -96,7 +96,7 @@ class Trainer:
                 eval_acc,
             )
             if hp.is_variant:
-                self.recorder.record_forced_choice(
+                self.recorder.record_fc(
                     epoch,
                     eval_record_type,
                     forced_src,
@@ -240,8 +240,8 @@ class Trainer:
             pred_txts,
         )
 
-    def evaluate_forced_choice(self, data_loader):
-        # Evaluate forced-choice probabilities in one evaluation epoch.
+    def evaluate_fc(self, data_loader):
+        # Evaluate FC probabilities in one evaluation epoch.
         self.seq2seq.eval()
         src_txts = []
         grammatical_srs = []
