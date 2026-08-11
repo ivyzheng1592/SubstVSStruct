@@ -61,9 +61,7 @@ class Trainer:
                 self.evaluate_one_epoch(eval_dataloader)
             )
             if hp.is_variant:
-                forced_src, forced_grammatical, forced_foil, forced_prob = (
-                    self.evaluate_fc(eval_dataloader)
-                )
+                forced_src, forced_prob = self.evaluate_fc(eval_dataloader)
 
             # Record predictions and prediction correctness.
             train_acc = self.recorder.record_pred(
@@ -100,8 +98,6 @@ class Trainer:
                     epoch,
                     eval_record_type,
                     forced_src,
-                    forced_grammatical,
-                    forced_foil,
                     forced_prob,
                 )
 
@@ -244,8 +240,6 @@ class Trainer:
         # Evaluate FC probabilities in one evaluation epoch.
         self.seq2seq.eval()
         src_txts = []
-        grammatical_srs = []
-        foil_srs = []
         probabilities = []
 
         # Map each UR form to its grammatical and foil forms.
@@ -268,16 +262,12 @@ class Trainer:
                     device=output.device,
                     dtype=output.dtype,
                 )
-                grammatical_strings = []
-                foil_strings = []
 
                 # Score grammatical and foil forms for every batch item.
                 for batch_index in range(hp.batch_size):
                     source = src_txt[:, batch_index].cpu().numpy()
                     _, ur_string = self.recorder.ur_alphabet.vec2word(source)
                     grammatical_string, foil_string = candidate_forms[ur_string]
-                    grammatical_strings.append(grammatical_string)
-                    foil_strings.append(foil_string)
 
                     grammatical_vector = self.recorder.sr_alphabet.word2vec(
                         grammatical_string
@@ -314,11 +304,9 @@ class Trainer:
                 # Normalize the two candidate scores for every batch item.
                 batch_probabilities = torch.softmax(batch_probabilities, dim=1)
                 src_txts.append(src_txt)
-                grammatical_srs.append(grammatical_strings)
-                foil_srs.append(foil_strings)
                 probabilities.append(batch_probabilities)
 
-        return src_txts, grammatical_srs, foil_srs, probabilities
+        return src_txts, probabilities
 
     def evaluate_attention(self, dataloader, eval_epoch=hp.n_epochs - 1):
         # Load one saved model and one evaluation batch.

@@ -35,9 +35,7 @@ class Recorder:
         # Create the FC recorder store.
         self.fc_store = {
             "trial_num": [], "condition": [], "run_num": [], "epoch": [],
-            "record_type": [], "ur": [], "grammatical_sr": [],
-            "foil_sr": [], "grammatical_prob": [], "foil_prob": [],
-            "choice": [],
+            "record_type": [], "ur": [], "grammatical_prob": [],
         }
 
         # Create the audio embedding stores.
@@ -190,7 +188,8 @@ class Recorder:
                 + "1"
                 + ("1" if coda else "0")
             )
-        if "-".join(bits) not in hp.word_struct:
+        word_struct = hp.word_struct_variant if hp.is_variant else hp.word_struct
+        if "-".join(bits) not in word_struct:
             return [False, False, False]
 
         return sylls
@@ -269,37 +268,23 @@ class Recorder:
         epoch,
         record_type,
         src_txts,
-        grammatical_srs,
-        foil_srs,
         probabilities,
     ):
         # Record FC probabilities from every evaluation batch.
-        for src_txt, grammatical_sr, foil_sr, batch_probabilities in zip(
+        for src_txt, batch_probabilities in zip(
             src_txts,
-            grammatical_srs,
-            foil_srs,
             probabilities,
         ):
             for batch_index in range(hp.batch_size):
                 source = src_txt[:, batch_index].cpu().numpy()
                 _, ur_string = self.ur_alphabet.vec2word(source)
                 grammatical_prob = batch_probabilities[batch_index, 0].item()
-                foil_prob = batch_probabilities[batch_index, 1].item()
 
                 self._append_base_fields(self.fc_store, epoch, record_type)
                 self.fc_store["ur"].append(ur_string)
-                self.fc_store["grammatical_sr"].append(
-                    grammatical_sr[batch_index]
-                )
-                self.fc_store["foil_sr"].append(foil_sr[batch_index])
                 self.fc_store["grammatical_prob"].append(
                     grammatical_prob
                 )
-                self.fc_store["foil_prob"].append(foil_prob)
-                if grammatical_prob >= foil_prob:
-                    self.fc_store["choice"].append("grammatical")
-                else:
-                    self.fc_store["choice"].append("foil")
 
     def read_vowel_intervals(self, textgrid_file):
         # Read vowel intervals from the phones tier.

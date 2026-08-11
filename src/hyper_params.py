@@ -61,6 +61,7 @@ codas = [
     "m", "n", "ŋ", "p", "t", "k", "b", "d", "g", "f", "s", "v", "z", "ʃ", "ʒ", "θ", "ð",
 ]
 word_struct = ["010-110", "010-111", "110-110", "011-010", "011-011", "111-010"]
+word_struct_variant = ["011-010", "011-110", "111-010", "111-110"]
 
 # Define vowel labels, syllable classes, and ARPABET mappings.
 vowels = ["i", "e", "u", "o", "ɪ", "ɛ", "ʊ", "ɔ"]

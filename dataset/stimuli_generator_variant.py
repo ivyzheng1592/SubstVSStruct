@@ -6,7 +6,6 @@ from pathlib import Path
 from stimuli_generator import (
     SYLLABLE_TEMPLATES,
     VOWELS,
-    WORD_TEMPLATES,
     build_syllables,
 )
 
@@ -17,6 +16,7 @@ CONDITIONS_VARIANT = [
     "inconsistent_natural",
     "inconsistent_unnatural",
 ]
+WORD_TEMPLATES_VARIANT = ["VC-V", "VC-CV", "CVC-V", "CVC-CV"]
 RULES = {
     "consistent_natural": {
         ("mid", "high"): "harmony",
@@ -69,7 +69,7 @@ def iter_rows():
 
     # Generate rows for every condition and word template.
     for condition in CONDITIONS_VARIANT:
-        for word_template in WORD_TEMPLATES:
+        for word_template in WORD_TEMPLATES_VARIANT:
             first_syll, second_syll = word_template.split("-")
 
             # Pair legal syllables with different vowel heights.
@@ -159,7 +159,7 @@ def main():
 
     print(" - Generating variant stimuli:")
     output_file = write_stimuli(output_dir)
-    print(f"Generated 38,080 rows in {output_file}")
+    print(f"Generated 176,256 rows in {output_file}")
 
 
 if __name__ == "__main__":
